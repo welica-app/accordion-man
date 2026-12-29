@@ -1,0 +1,2 @@
+/opening.htm /hours.html 301
+/wedding.htm /order.html 301

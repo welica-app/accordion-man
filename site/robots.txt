@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /repairs/
+
+Sitemap: https://viktor.example/sitemap.xml

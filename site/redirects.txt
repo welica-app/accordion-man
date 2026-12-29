@@ -1,0 +1,7 @@
+/index.htm / 301
+/call.htm /contact.html 301
+/viktor.htm /about.html 301
+/prices.htm /prices.html 301
+/hire.htm /hire.html 301
+/post.htm /send.htm 301
+/send.htm /post.htm 301

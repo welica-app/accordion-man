@@ -1,0 +1,35 @@
+/
+  Link: <https://viktor.example/>; rel="canonical"
+
+/about.html
+  Link: <https://viktor.example/about.html>; rel="canonical"
+
+/contact.html
+  Link: <https://viktor.example/contact.html>; rel="canonical"
+
+/prices.html
+  Link: <https://viktor.example/>; rel="canonical"
+
+/sending.html
+  Link: <https://viktor.example/>; rel="canonical"
+
+/hire.html
+  Link: <https://viktor.example/hire.html>; rel="canonical"
+
+/visit.html
+  Link: <https://viktor.example/visit.html>; rel="canonical"
+
+/repairs/*
+  X-Robots-Tag: noindex
+
+/guides/*
+  X-Robots-Tag: noindex
+
+/thanks.html
+  X-Robots-Tag: noindex
+
+/for-shops.html
+  X-Robots-Tag: noindex
+
+/drafts/*
+  X-Robots-Tag: noindex

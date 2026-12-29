@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://viktor.example/</loc></url>
+  <url><loc>https://viktor.example/about.html</loc></url>
+  <url><loc>https://viktor.example/contact.html</loc></url>
+  <url><loc>https://viktor.example/prices.html</loc></url>
+  <url><loc>https://viktor.example/sending.html</loc></url>
+  <url><loc>https://viktor.example/hire.html</loc></url>
+  <url><loc>https://viktor.example/visit.html</loc></url>
+  <url><loc>https://viktor.example/repairs/</loc></url>
+  <url><loc>https://viktor.example/repairs/bellows.html</loc></url>
+  <url><loc>https://viktor.example/repairs/reeds.html</loc></url>
+  <url><loc>https://viktor.example/repairs/keys.html</loc></url>
+  <url><loc>https://viktor.example/repairs/tuning.html</loc></url>
+  <url><loc>https://viktor.example/repairs/bass.html</loc></url>
+  <url><loc>https://viktor.example/repairs/straps.html</loc></url>
+  <url><loc>https://viktor.example/repairs/microphones.html</loc></url>
+  <url><loc>https://viktor.example/repairs/cases.html</loc></url>
+  <url><loc>https://viktor.example/repairs/varnish.html</loc></url>
+  <url><loc>https://viktor.example/repairs/after-a-repair.html</loc></url>
+  <url><loc>https://viktor.example/guides/</loc></url>
+  <url><loc>https://viktor.example/guides/which-size.html</loc></url>
+  <url><loc>https://viktor.example/guides/second-hand.html</loc></url>
+  <url><loc>https://viktor.example/guides/storing.html</loc></url>
+  <url><loc>https://viktor.example/guides/first-check.html</loc></url>
+  <url><loc>https://viktor.example/guides/moths.html</loc></url>
+</urlset>

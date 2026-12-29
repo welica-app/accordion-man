@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Walk</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;color:#23272b;background:#f6f3ec;margin:0}main{max-width:980px;margin:auto;padding:24px 18px 60px}h1{margin:0 0 4px}h2{margin:34px 0 8px;font-size:21px}
+.box{background:#fff;border:1px solid #d9d2c3;border-radius:10px;padding:16px 18px;margin:14px 0}.nums{display:flex;gap:14px;flex-wrap:wrap}.nums div{background:#1f4a5a;color:#fff;border-radius:10px;padding:12px 18px;flex:1 1 200px}.nums b{display:block;font-size:32px;line-height:1.2}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:15px}th,td{text-align:left;padding:6px 10px;border:1px solid #ddd6c8;vertical-align:top}th{background:#ece6d8}.in td:last-child{background:#ddf0e0}.small{font-size:15px;color:#555}.warn{background:#fff3b8;padding:10px 14px;border-radius:8px}input,button{font:inherit}input[type=text]{width:260px;padding:5px 8px}[hidden]{display:none!important}ol{margin:6px 0}</style></head><body><main>
+<h1>Walk</h1><p>This page walks through a website as a search engine does, by five simple rules. Real search engines have many more.</p>
+<div class="box"><label for="f"><b>Choose a folder:</b></label> <input id="f" type="file" webkitdirectory>
+<p class="small">Nothing leaves your computer. The browser may ask if you want to "upload" the files, but this page only reads them. Say yes. Choose the folder with this button, because dragging it onto the page does not work. After each change in a file, save the file and choose the folder again.</p></div>
+<p id="err" class="warn" hidden></p>
+<div id="out" hidden>
+<h2 id="name"></h2><div class="nums"><div>Pages for everybody that can be listed<b id="n1"></b></div><div>Pages not for everybody that are kept out<b id="n2"></b></div><div id="n3box" hidden>Old addresses that lead to the right page<b id="n3"></b></div></div>
+<p id="read" class="small"></p><p id="odd" class="warn" hidden></p>
+<h2>All walks so far</h2><p class="small">This list is gone when you close the page.</p><table><thead><tr><th>Walk</th><th>Folder</th><th>What changed since the last walk in this folder</th><th>Listed</th><th>Kept out</th><th>Old addresses</th></tr></thead><tbody id="hist"></tbody></table>
+<h2>Each page</h2><p class="small">The walk stops at the first step that a page does not pass. It does not look at the steps after it.</p>
+<ol class="small"><li>Does a link or the sitemap lead to it?</li><li>May it be visited?</li><li>Does a page open there?</li><li>May it be listed?</li><li>Is this its main address?</li></ol>
+<table><thead><tr><th>Address</th><th>Who it is for</th><th>Result</th></tr></thead><tbody id="pages"></tbody></table>
+<h2>Try one address</h2><div class="box"><input id="a" type="text" placeholder="/hours.html" aria-label="An address"> <button id="b" type="button">Follow it</button><p id="aout"></p></div>
+<h2>A list of addresses (for part 3)</h2><div class="box"><input id="l" type="file" accept=".csv" aria-label="A list of addresses"><p id="lerr" class="small"></p><table id="ltab" hidden><thead><tr><th>Address</th><th>Links to it</th><th>Where it leads</th></tr></thead><tbody id="list"></tbody></table></div>
+</div></main>
+<script>/* A small search engine. files: {"/robots.txt": "text", ...}. Works in node and in the page. */
+(function(g){
+function site(files,BASE){
+ const odd=[];
+ const lines=f=>(files[f]||'').replace(/^\uFEFF/,'').split(/\r?\n/).map((s,i)=>({n:i+1,s:s.replace(/^\s*#.*$/,'').trim(),f})).filter(l=>l.s);
+ const bad=l=>odd.push(`${l.f.slice(1)}, line ${l.n}: ${l.s}`);
+ const norm=p=>{p=p.trim();if(p.startsWith(BASE))p=p.slice(BASE.length)||'/';p=p.split(/[?#]/)[0];if(!p.startsWith('/'))p='/'+p;return p.endsWith('/index.html')?p.slice(0,-10):p};
+ const host=BASE.split('//')[1],addr=p=>{p=p.trim().replace(/^https?:\/\//i,'');const q=p.slice(host.length);return norm(p.toLowerCase().startsWith(host)&&/^([/?#]|$)/.test(q)?q||'/':p)};
+ const rob=[];{let on=false,last='';for(const l of lines('/robots.txt')){const m=l.s.match(/^(user-agent|disallow|allow|sitemap)\s*:\s*(.*)$/i);if(!m){bad(l);continue}
+  const k=m[1].toLowerCase(),v=m[2].trim();if(k==='user-agent')on=(last==='user-agent'&&on)||v==='*';else if(k!=='sitemap'&&on&&v)rob.push([k,v.replace(/\*$/,'')]);last=k}}
+ const may=p=>{let b=null;for(const x of rob)if(p.startsWith(x[1])&&(!b||x[1].length>b[1].length||(x[1].length===b[1].length&&x[0]==='allow')))b=x;return !b||b[0]==='allow'};
+ const hd=[];{let cur=null;for(const l of lines('/headers.txt')){if(l.s.startsWith('/')){hd.push(cur={p:l.s,h:[]});continue}const m=l.s.match(/^(x-robots-tag|link)\s*:\s*(.*)$/i);if(m&&cur)cur.h.push([m[1].toLowerCase(),m[2]]);else bad(l)}}
+ const sent=p=>hd.filter(x=>x.p.endsWith('*')?p.startsWith(x.p.slice(0,-1)):norm(x.p)===p).flatMap(x=>x.h);
+ const red=[];for(const l of lines('/redirects.txt')){const m=l.s.match(/^(\S+)\s+(\S+)\s+301$/);if(m)red.push([addr(m[1]),addr(m[2])]);else bad(l)}
+ const page=p=>/\/$/.test(p)?files[p+'index.html']:/\.html$/.test(p)?files[p]:undefined;
+ function go(p){p=addr(p);const way=[p];for(;;){if(page(p)!==undefined)return{end:p,ok:true,way};const r=red.find(a=>a[0]===p);if(!r)return{end:p,ok:false,way,why:'no page there'};p=r[1];if(way.includes(p))return{end:p,ok:false,way:way.concat(p),why:'it goes round in a circle'};way.push(p)}}
+ function walk(){const st={},q=['/'];for(const m of (files['/sitemap.xml']||'').matchAll(/<loc>(.*?)<\/loc>/g))q.push(norm(m[1]));const known=new Set(q),todo=[...known];
+  while(todo.length){const p=todo.shift();if(!may(p)){st[p]=2;continue}const a=go(p);if(!a.ok||a.end!==p){st[p]=3;continue}
+   for(const m of page(p).matchAll(/<a [^>]*href="([^"]+)"/g)){if(/^(tel|mailto|https?):/.test(m[1])&&!m[1].startsWith(BASE))continue;const u=norm(new URL(m[1],BASE+p).pathname);if(!known.has(u)){known.add(u);todo.push(u)}}
+   const h=sent(p);if(h.some(x=>x[0]==='x-robots-tag'&&/noindex|none/i.test(x[1]))){st[p]=4;continue}
+   if(h.filter(x=>x[0]==='link'&&/canonical/i.test(x[1])).map(x=>norm((x[1].match(/<(.*?)>/)||[0,p])[1])).some(x=>x!==p)){st[p]=5;continue}
+   st[p]=0}
+  return st}
+ return{go,walk,odd,norm}}
+function mark(t){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
+g.Walker={site,mark};
+})(typeof module!=='undefined'?module.exports:window);
+</script><script>
+const DATA={"site": {"base": "https://viktor.example", "pages": ["/", "/about.html", "/contact.html", "/prices.html", "/sending.html", "/hire.html", "/visit.html", "/repairs/", "/repairs/bellows.html", "/repairs/reeds.html", "/repairs/keys.html", "/repairs/tuning.html", "/repairs/bass.html", "/repairs/straps.html", "/repairs/microphones.html", "/repairs/cases.html", "/repairs/varnish.html", "/repairs/after-a-repair.html", "/guides/", "/guides/which-size.html", "/guides/second-hand.html", "/guides/storing.html", "/guides/first-check.html", "/guides/moths.html"], "out": ["/thanks.html", "/for-shops.html", "/drafts/new-prices.html"]}, "cafe": {"base": "https://cafe.example", "pages": ["/", "/hours.html", "/cakes.html", "/order.html"], "out": ["/thanks.html"]}, "right": ["117418fvww5", "1224hxtsb0e", "137b4rfwse3", "1bbj8o8jvmt", "1zso6dedp8a", "20t9goev5np", "26ukqoql9os", "27lhhrm0am4", "28sobr0tb65", "b0nm6ufigs", "chlao3y0b3", "f4evfvyhf9", "jc6ye7y9n4", "jiesoppmee", "jmdgnskea6"]};
+const $=i=>document.getElementById(i),TXT=['/robots.txt','/headers.txt','/redirects.txt','/sitemap.xml'];
+const STEP=['','no link and no sitemap leads to it','it may not be visited','no page opens there','it may not be listed','its main address is another one'];
+let now=null,rows=null,walks=[],last={};
+const td=(tr,t)=>{const c=document.createElement('td');c.textContent=t;tr.append(c)},line=(b,a,cls)=>{const r=document.createElement('tr');if(cls)r.className=cls;a.forEach(t=>td(r,t));b.append(r)};
+const clock=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+const fail=t=>{$('err').textContent=t;$('err').hidden=!t;if(t)$('out').hidden=true};
+const led=a=>{const g=now.s.go(a);return g.way.join(' → ')+(g.ok?'. A page opens':'. No page opens: '+g.why)};
+function oldRight(){if(!rows||now.d!==DATA.site)return null;return rows.filter(r=>{const g=now.s.go(r[0]);return g.ok&&DATA.right.includes(Walker.mark(r[0]+'>'+g.end))}).length}
+function showList(){const n=oldRight();$('n3box').hidden=n===null;if(!rows)return;$('n3').textContent=n+' of '+rows.length;$('list').textContent='';$('ltab').hidden=false;for(const r of rows)line($('list'),[r[0],r[1],led(r[0])])}
+function showWalks(){$('hist').textContent='';walks.forEach((w,i)=>line($('hist'),[(i+1)+', '+w.t,w.f,w.c,w.a,w.b,w.o]))}
+$('f').onchange=async()=>{const F={},when={};let root='';try{for(const x of $('f').files){const q=x.webkitRelativePath.split('/');root=q.shift();const p='/'+q.join('/');if(/\.(html|txt|xml)$/.test(p)){F[p]=await x.text();when[p]=new Date(x.lastModified)}}}catch(e){fail('A file could not be read. Choose the folder again.');return}finally{$('f').value=''}
+ const d=F['/repairs/index.html']!==undefined&&F['/index.html']!==undefined?DATA.site:F['/cakes.html']!==undefined&&F['/index.html']!==undefined?DATA.cafe:null;
+ if(!d){fail('This is not one of the folders cafe, site or site_before. Open the starter folder, click one of the three once, and choose it.');return}
+ fail('');const s=Walker.site(F,d.base),st=s.walk();now={s,d};
+ const a=d.pages.filter(p=>st[p]===0).length,b=d.out.filter(p=>st[p]===4).length;$('out').hidden=false;$('name').textContent='The folder '+root;$('n1').textContent=a+' of '+d.pages.length;$('n2').textContent=b+' of '+d.out.length;
+ $('read').textContent='Files read, and when each was last saved: '+TXT.map(t=>F[t]===undefined?t.slice(1)+': not in this folder':t.slice(1)+': '+when[t].toLocaleDateString('en-GB')+' '+clock(when[t])).join(', ')+'. Web pages read: '+Object.keys(F).filter(p=>/\.html$/.test(p)).length+'.';
+ $('odd').hidden=!s.odd.length;$('odd').textContent='These lines could not be understood, so they do nothing. '+s.odd.join(' / ');
+ const L=last[root],ch=L?[...new Set([...Object.keys(F),...Object.keys(L)])].filter(p=>F[p]!==L[p]).map(p=>p.slice(1)):null;last[root]=F;
+ showList();const o=oldRight();walks.push({t:clock(new Date()),f:root,c:ch===null?'First walk':ch.length?ch.join(', '):'Nothing. Did you save the file?',a:a+' of '+d.pages.length,b:b+' of '+d.out.length,o:o===null?'':o+' of '+rows.length});showWalks();
+ $('pages').textContent='';for(const p of [...new Set([...d.pages,...d.out,...Object.keys(st)])]){const k=st[p]===undefined?1:st[p];line($('pages'),[p,d.pages.includes(p)?'Everybody':d.out.includes(p)?'Not for everybody':'Not counted',k?'Stopped at step '+k+': '+STEP[k]:'Can be listed'],k?'':'in')}
+ $('aout').textContent=''};
+$('b').onclick=()=>{const v=$('a').value.trim();$('aout').textContent=v?led(v):'Type an address first, such as /hours.html'};$('a').onkeydown=e=>{if(e.key==='Enter')$('b').click()};
+$('l').onchange=async()=>{const x=$('l').files[0];if(!x)return;let t='';try{t=await x.text()}catch(e){}const r=t.replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.split(/[,;]/).slice(0,2)).filter(c=>c[0].startsWith('/'));$('l').value='';
+ if(!r.length){$('lerr').textContent='No addresses were found in this file.';return}rows=r;$('lerr').textContent=x.name+': '+r.length+' addresses. The list stays here for the next walks.';showList();const o=oldRight();if(o!==null&&walks.length){walks[walks.length-1].o=o+' of '+rows.length;showWalks()}};
+</script></body></html>

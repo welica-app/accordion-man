@@ -1,0 +1,5 @@
+/thanks.html
+  X-Robots-Tag: noindex
+
+/cakes-print.html
+  Link: <https://cafe.example/cakes.html>; rel="canonical"
